@@ -2,6 +2,7 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import { exec } from 'child_process';
 import {
     SignallingServer,
     IServerConfig,
@@ -88,7 +89,9 @@ program
         config_file.streamer_port || '8888'
     )
     .option(
-        '--player_port <port>', 'Sets the listening port for player connections.', config_file.player_port || '80'
+        '--player_port <port>',
+        'Sets the listening port for player connections.',
+        config_file.player_port || '80'
     )
     .option(
         '--sfu_port <port>',
@@ -99,6 +102,11 @@ program
         '--max_players <number>',
         'Sets the maximum number of subscribers per streamer. 0 = unlimited',
         config_file.max_players || '0'
+    )
+    .option(
+        '--streamer_exe_path <path>',
+        'Sets the path to the streamer executable or shortcut to auto-launch when a player connects.',
+        config_file.streamer_exe_path || ''
     )
     .option('--serve', 'Enables the webserver on player_port.', config_file.serve || false)
     .option(
@@ -267,6 +275,55 @@ if (options.serve) {
 }
 
 const signallingServer = new SignallingServer(serverOpts);
+
+// Auto-launch streamer when first player connects
+if (options.streamer_exe_path) {
+    Logger.info(`Auto-launch enabled. Streamer path: ${options.streamer_exe_path}`);
+
+    // Verify the file exists
+    if (!fs.existsSync(options.streamer_exe_path) && !fs.existsSync(options.streamer_exe_path + '.lnk')) {
+        Logger.error(`Streamer executable not found at: ${options.streamer_exe_path}`);
+    }
+
+    let streamerLaunched = false;
+
+    signallingServer.playerRegistry.on('added', (playerId: string) => {
+        Logger.info(
+            `Player ${playerId} added to registry. Streamers connected: ${signallingServer.streamerRegistry.streamers.length}`
+        );
+
+        if (!streamerLaunched && signallingServer.streamerRegistry.streamers.length === 0) {
+            streamerLaunched = true;
+            Logger.info(`Auto-launching streamer: ${options.streamer_exe_path}`);
+
+            // Use 'start' command for Windows to properly launch executables and shortcuts
+            const command = `start "" "${options.streamer_exe_path}"`;
+            Logger.info(`Executing command: ${command}`);
+
+            exec(command, (error, stdout, stderr) => {
+                if (error) {
+                    Logger.error(`Failed to launch streamer: ${error.message}`);
+                    Logger.error(`Error code: ${error.code}`);
+                    streamerLaunched = false;
+                    return;
+                }
+                if (stderr) {
+                    Logger.warn(`Streamer launch stderr: ${stderr}`);
+                }
+                if (stdout) {
+                    Logger.info(`Streamer launch stdout: ${stdout}`);
+                }
+                Logger.info(`Streamer launch command executed successfully`);
+            });
+        } else {
+            Logger.info(
+                `Skipping launch - Already launched: ${streamerLaunched}, Streamers: ${signallingServer.streamerRegistry.streamers.length}`
+            );
+        }
+    });
+} else {
+    Logger.info('Auto-launch disabled. No streamer_exe_path configured.');
+}
 
 if (options.stdin) {
     initInputHandler(options, signallingServer);
