@@ -321,6 +321,31 @@ if (options.streamer_exe_path) {
             );
         }
     });
+
+    signallingServer.playerRegistry.on('removed', (playerId: string) => {
+        const remainingPlayers = signallingServer.playerRegistry.listPlayers().length;
+        Logger.info(`Player ${playerId} removed from registry. Remaining players: ${remainingPlayers}`);
+        if (remainingPlayers === 1) {
+            let exeName = path.basename(options.streamer_exe_path);
+            // Remove .lnk extension if present
+            exeName = exeName.replace(/\.lnk$/i, '');
+            // Remove common shortcut suffixes
+            exeName = exeName.replace(/ - Shortcut$/i, '');
+            // Ensure .exe extension
+            if (!exeName.toLowerCase().endsWith('.exe')) {
+                exeName += '.exe';
+            }
+            Logger.info(`Killing streamer process: ${exeName}`);
+            exec(`taskkill /IM "${exeName}" /F`, (error, stdout, stderr) => {
+                if (error) {
+                    Logger.warn(`Failed to kill streamer: ${error.message}`);
+                } else {
+                    Logger.info(`Successfully killed streamer process: ${exeName}`);
+                }
+                streamerLaunched = false;
+            });
+        }
+    });
 } else {
     Logger.info('Auto-launch disabled. No streamer_exe_path configured.');
 }
