@@ -88,9 +88,7 @@ program
         config_file.streamer_port || '8888'
     )
     .option(
-        '--player_port <port>',
-        'Sets the listening port for player connections.',
-        config_file.player_port || '80'
+        '--player_port <port>', 'Sets the listening port for player connections.', config_file.player_port || '80'
     )
     .option(
         '--sfu_port <port>',
