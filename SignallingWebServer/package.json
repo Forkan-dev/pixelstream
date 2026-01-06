@@ -11,7 +11,8 @@
         "start": "node ./dist/index.js --serve --console_messages verbose --log_config --https_redirect",
         "lint": "eslint src",
         "test": "echo \"Error: no test specified\" && exit 1",
-        "watch": "nodemon -V -d 3 --watch src --watch ../Signalling/dist -e \"ts,js,mjs,cjs,json\" --exec \"npm run build && node ./dist/index.js --serve --console_messages verbose --log_config --https_redirect --player_port 1025\" --http_root www",
+        "dev": "tsc --watch & node ./dist/index.js --serve --console_messages verbose --log_config --player_port 80 --http_root www",
+        "watch": "nodemon -V -d 3 --watch src --watch ../Signalling/dist -e \"ts,js,mjs,cjs,json\" --exec \"npm run build && node ./dist/index.js --serve --console_messages verbose --log_config --player_port 80 --http_root www\"",
         "develop": "cd ../ && npm run build:all:cjs && cd SignallingWebServer && concurrently -k \"cd ../Common && npm run watch\" \"cd ../Signalling && npm run watch\" \"cd ../Frontend/library && npm run watch\" \"cd ../Frontend/ui-library && npm run watch\" \"cd ../Frontend/implementations/typescript && npm run watch\"  \"npm run watch\""
     },
     "author": "Epic Games",
@@ -20,10 +21,12 @@
         "@eslint/js": "^9.20.0",
         "@types/express": "^5.0.0",
         "@types/node": "^22.14.0",
+        "concurrently": "^9.1.0",
         "eslint": "^9.20.0",
         "eslint-config-prettier": "^10.0.1",
         "eslint-plugin-prettier": "^5.2.3",
         "eslint-plugin-tsdoc": "^0.4.0",
+        "nodemon": "^3.1.9",
         "rimraf": "^6.0.1",
         "typescript": "^5.7.3",
         "typescript-eslint": "^8.24.0"
